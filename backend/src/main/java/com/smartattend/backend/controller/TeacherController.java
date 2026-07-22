@@ -1,0 +1,47 @@
+package com.smartattend.backend.controller;
+
+import com.smartattend.backend.model.Teacher;
+import com.smartattend.backend.service.TeacherService;
+
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/teachers")
+@CrossOrigin(origins = "http://localhost:5173")
+public class TeacherController {
+
+    private final TeacherService teacherService;
+
+    public TeacherController(
+            TeacherService teacherService
+    ) {
+        this.teacherService = teacherService;
+    }
+
+    // Register Teacher
+    @PostMapping
+    public Teacher addTeacher(
+            @RequestBody Teacher teacher
+    ) {
+
+        return teacherService.addTeacher(teacher);
+    }
+
+    // Get All Teachers
+    @GetMapping
+    public List<Teacher> getAllTeachers() {
+
+        return teacherService.getAllTeachers();
+    }
+
+    // Get Teacher by Email
+    @GetMapping("/email/{email}")
+    public Teacher getTeacherByEmail(
+            @PathVariable String email
+    ) {
+
+        return teacherService.getTeacherByEmail(email);
+    }
+}

@@ -26,7 +26,12 @@ def get_students():
         for student in students_data:
 
             # Use USN as unique key
-            usn = student["usn"].strip().upper()
+            usn = student.get("usn")
+
+            if not usn:
+                continue
+
+            usn = usn.strip().upper()
 
             student_map[usn] = {
                 "usn": usn,
@@ -283,6 +288,7 @@ while True:
                 np.linalg.norm(embedding)
                 * np.linalg.norm(known_emb)
             )
+            print(f"{name} -> Similarity = {similarity:.4f}")
 
             if similarity > best_score:
 
@@ -291,6 +297,9 @@ while True:
 
         if best_score < 0.40:
             best_name = "Unknown"
+        print("Best Match:", best_name)
+        print("Best Score:", best_score)
+        print("----------------------")
         
         
 
@@ -333,6 +342,7 @@ while True:
         print(f"EAR = {ear:.3f}")
 
         if ear < BLINK_THRESHOLD:
+            print("Eyes Closed")
 
     # Eyes are closed
             closed_frames[face_id] += 1
@@ -341,6 +351,7 @@ while True:
                 blink_states[face_id] = True
 
         else:
+            print("Eyes Closed")
 
             # Eyes opened after being closed
             if blink_states[face_id]:

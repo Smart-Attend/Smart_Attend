@@ -13,19 +13,26 @@ public class Student {
     private String name;
     private String department;
     private int semester;
+    private String section;
     private boolean registered;
 
     public Student() {
     }
 
-    public Student(String usn, String name, String department,
-                   int semester, boolean registered) {
-        this.usn = usn;
-        this.name = name;
-        this.department = department;
-        this.semester = semester;
-        this.registered = registered;
-    }
+    public Student(String usn,
+               String name,
+               String department,
+               int semester,
+               String section,
+               boolean registered) {
+
+    this.usn = usn;
+    this.name = name;
+    this.department = department;
+    this.semester = semester;
+    this.section = section;
+    this.registered = registered;
+}
 
     public String getId() {
         return id;
@@ -66,6 +73,12 @@ public class Student {
     public void setSemester(int semester) {
         this.semester = semester;
     }
+    public String getSection() {
+    return section;
+}
+public void setSection(String section) {
+    this.section = section;
+}
 
     public boolean isRegistered() {
         return registered;
