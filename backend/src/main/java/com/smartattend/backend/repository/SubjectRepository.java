@@ -19,4 +19,8 @@ public interface SubjectRepository
     );
 
     List<Subject> findByActiveTrue();
+
+    Optional<Subject> findByIdAndActiveTrue(String id);
+
+    Optional<Subject> findBySubjectCodeAndActiveTrue(String subjectCode);
 }

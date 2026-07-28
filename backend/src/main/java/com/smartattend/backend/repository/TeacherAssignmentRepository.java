@@ -25,4 +25,7 @@ public interface TeacherAssignmentRepository
             String teacherId,
             String subjectCode
     );
+
+    Optional<TeacherAssignment> findByIdAndActiveTrue(String id);
+    List<TeacherAssignment> findByActiveTrue();
 }

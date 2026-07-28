@@ -1,19 +1,15 @@
 import os
+import sys
 import cv2
 import numpy as np
 from insightface.app import FaceAnalysis
-
 
 # --------------------------------
 # Initialize InsightFace / ArcFace
 # --------------------------------
 
 app = FaceAnalysis()
-
-app.prepare(
-    ctx_id=-1
-)
-
+app.prepare(ctx_id=-1)
 
 # --------------------------------
 # Folder paths
@@ -22,190 +18,92 @@ app.prepare(
 DATASET_DIR = "dataset"
 EMBEDDING_DIR = "embeddings"
 
-os.makedirs(
+os.makedirs(EMBEDDING_DIR, exist_ok=True)
+
+# --------------------------------
+# Get Student USN
+# --------------------------------
+
+if len(sys.argv) < 2:
+    print("Usage: python generate_embeddings.py <USN>")
+    exit()
+
+student_id = sys.argv[1].strip().upper()
+
+student_folder = os.path.join(DATASET_DIR, student_id)
+
+if not os.path.isdir(student_folder):
+    print(f"Student folder not found: {student_id}")
+    exit()
+
+# --------------------------------
+# Embedding file
+# --------------------------------
+
+save_path = os.path.join(
     EMBEDDING_DIR,
-    exist_ok=True
+    f"{student_id}.npy"
 )
 
+if os.path.exists(save_path):
+    print(f"Embedding already exists for {student_id}")
+    exit()
+
+print(f"\nProcessing student: {student_id}")
+
+embeddings = []
 
 # --------------------------------
-# Process every student folder
+# Process Images
 # --------------------------------
 
-for student_id in os.listdir(DATASET_DIR):
+for image_name in os.listdir(student_folder):
 
-    student_folder = os.path.join(
-        DATASET_DIR,
-        student_id
-    )
-
-    # Skip files
-    if not os.path.isdir(student_folder):
+    if not image_name.lower().endswith((".jpg", ".jpeg", ".png")):
         continue
 
+    image_path = os.path.join(student_folder, image_name)
 
-    # --------------------------------
-    # Create expected embedding path
-    # --------------------------------
+    img = cv2.imread(image_path)
 
-    embedding_filename = (
-        student_id.replace(" ", "_")
-        + ".npy"
-    )
-
-    save_path = os.path.join(
-        EMBEDDING_DIR,
-        embedding_filename
-    )
-
-
-    # ========================================
-    # IMPORTANT:
-    # If embedding already exists,
-    # DO NOT generate it again
-    # ========================================
-
-    if os.path.exists(save_path):
-
-        print(
-            f"Skipping {student_id} - "
-            f"embedding already exists"
-        )
-
+    if img is None:
+        print(f"Could not read {image_name}")
         continue
 
+    faces = app.get(img)
 
-    print(
-        f"\nProcessing NEW student: "
-        f"{student_id}"
-    )
-
-
-    embeddings = []
-
-
-    # --------------------------------
-    # Process student's captured images
-    # --------------------------------
-
-    for image_name in os.listdir(
-        student_folder
-    ):
-
-        # Only process image files
-        if not image_name.lower().endswith(
-            (".jpg", ".jpeg", ".png")
-        ):
-            continue
-
-
-        image_path = os.path.join(
-            student_folder,
-            image_name
-        )
-
-
-        img = cv2.imread(
-            image_path
-        )
-
-
-        if img is None:
-
-            print(
-                f"Could not read: "
-                f"{image_name}"
-            )
-
-            continue
-
-
-        # --------------------------------
-        # Detect face
-        # --------------------------------
-
-        faces = app.get(img)
-
-
-        if len(faces) == 0:
-
-            print(
-                f"No face found: "
-                f"{image_name}"
-            )
-
-            continue
-
-
-        # Registration images should
-        # contain only one student
-        embedding = faces[0].embedding
-
-
-        embeddings.append(
-            embedding
-        )
-
-
-    # --------------------------------
-    # Check whether valid faces found
-    # --------------------------------
-
-    if len(embeddings) == 0:
-
-        print(
-            f"No valid faces found for "
-            f"{student_id}"
-        )
-
+    if len(faces) == 0:
+        print(f"No face detected in {image_name}")
         continue
 
+    embeddings.append(faces[0].embedding)
 
-    # --------------------------------
-    # Generate mean embedding
-    # --------------------------------
+# --------------------------------
+# Validate
+# --------------------------------
 
-    mean_embedding = np.mean(
-        embeddings,
-        axis=0
-    )
+if len(embeddings) == 0:
+    print(f"No valid faces found for {student_id}")
+    exit()
 
+# --------------------------------
+# Mean Embedding
+# --------------------------------
 
-    # --------------------------------
-    # Normalize mean embedding
-    # --------------------------------
+mean_embedding = np.mean(embeddings, axis=0)
 
-    norm = np.linalg.norm(
-        mean_embedding
-    )
+norm = np.linalg.norm(mean_embedding)
 
-    if norm > 0:
+if norm > 0:
+    mean_embedding = mean_embedding / norm
 
-        mean_embedding = (
-            mean_embedding / norm
-        )
+# --------------------------------
+# Save
+# --------------------------------
 
+np.save(save_path, mean_embedding)
 
-    # --------------------------------
-    # Save embedding
-    # --------------------------------
+print(f"Generated embedding using {len(embeddings)} images")
+print(f"Saved: {save_path}")
 
-    np.save(
-        save_path,
-        mean_embedding
-    )
-
-
-    print(
-        f"Generated embedding using "
-        f"{len(embeddings)} images"
-    )
-
-    print(
-        f"Saved: {save_path}"
-    )
-
-
-print(
-    "\nEmbedding generation completed!"
-)
+print(f"\nEmbedding generation completed for {student_id}")

@@ -11,6 +11,7 @@ import java.util.List;
 @RequestMapping("/api/teacher-assignments")
 @CrossOrigin(origins = "http://localhost:5173")
 public class TeacherAssignmentController {
+    
 
     private final TeacherAssignmentService service;
 
@@ -41,4 +42,19 @@ public class TeacherAssignmentController {
     ) {
         return service.getAssignmentsByTeacher(teacherId);
     }
+    // Update assignment
+    @PutMapping("/{id}")
+    public TeacherAssignment updateAssignment(
+            @PathVariable String id,
+            @RequestBody TeacherAssignment assignment
+    ) {
+        return service.updateAssignment(id, assignment);
+    }
+    // Delete assignment
+    @DeleteMapping("/{id}")
+    public void deleteAssignment(
+            @PathVariable String id
+    ) {
+        service.deleteAssignment(id);
+}
 }

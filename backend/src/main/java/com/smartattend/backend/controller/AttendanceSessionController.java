@@ -20,11 +20,11 @@ public class AttendanceSessionController {
         this.service = service;
     }
 
-    @PostMapping("/start")
+    @PostMapping("/start/{timetableId}")
     public AttendanceSession startSession(
-            @RequestBody AttendanceSession session
+            @PathVariable String timetableId
     ) {
-        return service.startSession(session);
+        return service.startSession(timetableId);
     }
 
     @PutMapping("/{id}/stop")

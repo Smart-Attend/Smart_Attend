@@ -55,4 +55,23 @@ public class SubjectController {
                 semester
         );
     }
+
+    // Update Subject
+    @PutMapping("/{id}")
+    public Subject updateSubject(
+            @PathVariable String id,
+            @RequestBody Subject subject
+    ) {
+
+        return subjectService.updateSubject(id, subject);
+    }
+
+    // Delete Subject
+    @DeleteMapping("/{id}")
+    public void deleteSubject(
+            @PathVariable String id
+    ) {
+
+        subjectService.deleteSubject(id);
+    }
 }

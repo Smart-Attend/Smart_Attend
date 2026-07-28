@@ -166,10 +166,15 @@ def mark_attendance(
 # ArcFace
 app = FaceAnalysis()
 app.prepare(ctx_id=-1)
+blink_count = 0
+closed_frames = 0
+eye_closed = False
 
 # Load Embeddings
 known_embeddings = {}
-embedding_dir = "embeddings"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+embedding_dir = os.path.join(BASE_DIR, "embeddings")
 
 for file in os.listdir(embedding_dir):
 
@@ -236,7 +241,7 @@ SESSION_ID = active_session["id"]
 
 print(
     "Attendance session:",
-    active_session["subject"]
+    active_session["subjectCode"]
 )
 
 print(
@@ -246,7 +251,7 @@ print(
 # Webcam
 cap = cv2.VideoCapture(0)
 
-BLINK_THRESHOLD = 0.99
+BLINK_THRESHOLD = 1.05
 
 
 
@@ -342,26 +347,25 @@ while True:
         print(f"EAR = {ear:.3f}")
 
         if ear < BLINK_THRESHOLD:
+
+    # Eyes are CLOSED
             print("Eyes Closed")
 
-    # Eyes are closed
             closed_frames[face_id] += 1
 
             if closed_frames[face_id] >= MIN_CLOSED_FRAMES:
                 blink_states[face_id] = True
 
         else:
-            print("Eyes Closed")
 
-            # Eyes opened after being closed
+            # Eyes are OPEN
+            print("Eyes Open")
+
             if blink_states[face_id]:
 
                 blink_counters[face_id] += 1
 
-                print(
-                    f"{face_id} blinked. "
-                    f"Total = {blink_counters[face_id]}"
-                )
+                print(f"{face_id} Blink Detected! Total = {blink_counters[face_id]}")
 
             closed_frames[face_id] = 0
             blink_states[face_id] = False

@@ -53,4 +53,20 @@ public class SectionController {
                 semester
         );
     }
+    // Update
+    @PutMapping("/{id}")
+    public Section updateSection(
+            @PathVariable String id,
+            @RequestBody Section section
+    ) {
+        return service.updateSection(id, section);
+    }
+
+    // Delete
+    @DeleteMapping("/{id}")
+    public void deleteSection(
+            @PathVariable String id
+    ) {
+        service.deleteSection(id);
+    }
 }

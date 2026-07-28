@@ -73,7 +73,7 @@ public class TeacherAssignmentService {
     // Get all assignments
     public List<TeacherAssignment> getAllAssignments() {
 
-        return repository.findAll();
+        return repository.findByActiveTrue();
     }
 
     // Get all active assignments of one teacher
@@ -85,4 +85,32 @@ public class TeacherAssignmentService {
                 teacherId
         );
     }
+    public TeacherAssignment updateAssignment(
+        String id,
+        TeacherAssignment assignment
+        ) {
+
+        TeacherAssignment existing = repository.findByIdAndActiveTrue(id)
+                .orElseThrow(() ->
+                        new RuntimeException("Assignment not found"));
+
+        existing.setTeacherId(assignment.getTeacherId());
+        existing.setSubjectCode(assignment.getSubjectCode());
+        existing.setSectionIds(assignment.getSectionIds());
+        existing.setClassroomIds(assignment.getClassroomIds());
+
+        return repository.save(existing);
+        }
+
+        public void deleteAssignment(String id) {
+
+        TeacherAssignment existing = repository.findByIdAndActiveTrue(id)
+                .orElseThrow(() ->
+                        new RuntimeException("Assignment not found"));
+
+        existing.setActive(false);
+
+        repository.save(existing);
+        }
+    
 }

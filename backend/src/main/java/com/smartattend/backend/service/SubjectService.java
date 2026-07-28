@@ -38,9 +38,8 @@ public class SubjectService {
 
     // Get All Subjects
     public List<Subject> getAllSubjects() {
-
-        return subjectRepository.findAll();
-    }
+        return subjectRepository.findByActiveTrue();
+}
 
     // Get Active Subjects
     public List<Subject> getActiveSubjects() {
@@ -58,5 +57,29 @@ public class SubjectService {
                 department,
                 semester
         );
+    }
+    // Update Subject
+public Subject updateSubject(String id, Subject updatedSubject) {
+
+    Subject subject = subjectRepository.findByIdAndActiveTrue(id)
+            .orElseThrow(() -> new RuntimeException("Subject not found"));
+
+    subject.setSubjectCode(updatedSubject.getSubjectCode());
+    subject.setSubjectName(updatedSubject.getSubjectName());
+    subject.setDepartment(updatedSubject.getDepartment());
+    subject.setSemester(updatedSubject.getSemester());
+
+    return subjectRepository.save(subject);
+}
+
+// Delete Subject (Soft Delete)
+    public void deleteSubject(String id) {
+
+        Subject subject = subjectRepository.findByIdAndActiveTrue(id)
+                .orElseThrow(() -> new RuntimeException("Subject not found"));
+
+        subject.setActive(false);
+
+        subjectRepository.save(subject);
     }
 }

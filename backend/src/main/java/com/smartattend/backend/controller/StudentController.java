@@ -2,9 +2,12 @@ package com.smartattend.backend.controller;
 
 import com.smartattend.backend.model.Student;
 import com.smartattend.backend.service.StudentService;
+
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+
 
 @RestController
 @RequestMapping("/api/students")
@@ -26,4 +29,54 @@ public class StudentController {
     public List<Student> getAllStudents() {
         return studentService.getAllStudents();
     }
+
+    @PutMapping("/{id}")
+    public Student updateStudent(
+            @PathVariable String id,
+            @RequestBody Student student
+    ) {
+        return studentService.updateStudent(id, student);
+    }
+
+    @DeleteMapping("/{id}")
+    public void deleteStudent(
+            @PathVariable String id
+    ) {
+        studentService.deleteStudent(id);
+    }
+    @PostMapping("/{id}/register-face")
+    public ResponseEntity<?> registerFace(@PathVariable String id) {
+
+        boolean success = studentService.registerFace(id);
+
+        if (success) {
+            return ResponseEntity.ok("Face Registered Successfully");
+        }
+
+        return ResponseEntity.badRequest().body("Registration Failed");
+    }
+
+    @DeleteMapping("/{id}/permanent")
+    public ResponseEntity<?> permanentDeleteStudent(
+            @PathVariable String id
+    ) {
+
+        studentService.permanentDeleteStudent(id);
+
+        return ResponseEntity.ok("Student Permanently Deleted");
+    }
+
+    @GetMapping("/deleted")
+    public List<Student> getDeletedStudents() {
+        return studentService.getDeletedStudents();
+    }
+
+    @PutMapping("/{id}/restore")
+    public ResponseEntity<?> restoreStudent(@PathVariable String id) {
+
+        studentService.restoreStudent(id);
+
+        return ResponseEntity.ok("Student Restored");
+}
+    
 }

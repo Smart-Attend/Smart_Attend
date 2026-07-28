@@ -4,6 +4,7 @@ import com.smartattend.backend.model.Attendance;
 import com.smartattend.backend.service.AttendanceService;
 
 import org.springframework.web.bind.annotation.*;
+import com.smartattend.backend.dto.AttendanceReportDTO;
 
 import java.util.List;
 
@@ -49,4 +50,14 @@ public class AttendanceController {
         return attendanceService
                 .getAttendanceBySession(sessionId);
     }
+
+    // Attendance report (Present + Absent)
+    @GetMapping("/report/{sessionId}")
+    public List<AttendanceReportDTO> getAttendanceReport(
+            @PathVariable String sessionId
+    ) {
+
+        return attendanceService.getAttendanceReport(sessionId);
+    }
+    
 }

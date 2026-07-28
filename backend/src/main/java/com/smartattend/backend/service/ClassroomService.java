@@ -2,7 +2,6 @@ package com.smartattend.backend.service;
 
 import com.smartattend.backend.model.Classroom;
 import com.smartattend.backend.repository.ClassroomRepository;
-
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -12,60 +11,70 @@ public class ClassroomService {
 
     private final ClassroomRepository classroomRepository;
 
-    public ClassroomService(
-            ClassroomRepository classroomRepository
-    ) {
+    public ClassroomService(ClassroomRepository classroomRepository) {
         this.classroomRepository = classroomRepository;
     }
 
-    // Add Classroom
-    public Classroom addClassroom(
-            Classroom classroom
-    ) {
+    // Add
+    public Classroom addClassroom(Classroom classroom) {
 
-        if (classroomRepository
-                .findByRoomNumber(classroom.getRoomNumber())
-                .isPresent()) {
-
-            throw new RuntimeException(
-                    "Room already exists."
-            );
+        if (classroomRepository.findByRoomNumber(classroom.getRoomNumber()).isPresent()) {
+            throw new RuntimeException("Room already exists.");
         }
+
+        classroom.setActive(true);
 
         return classroomRepository.save(classroom);
     }
 
-    // Get All Classrooms
+    // Get All
     public List<Classroom> getAllClassrooms() {
-
-        return classroomRepository.findAll();
+        return classroomRepository.findByActiveTrue();
     }
 
-    // Get Classroom By Room Number
-    public Classroom getRoom(
-            String roomNumber
-    ) {
+    // Get By Room Number
+    public Classroom getRoom(String roomNumber) {
 
         return classroomRepository
                 .findByRoomNumber(roomNumber)
-                .orElseThrow(
-                        () -> new RuntimeException(
-                                "Classroom not found."
-                        )
-                );
+                .orElseThrow(() -> new RuntimeException("Classroom not found."));
     }
 
-    // Get Classroom By MongoDB Id
-    public Classroom getClassroomById(
-            String id
-    ) {
+    // Get By Id
+    public Classroom getClassroomById(String id) {
 
         return classroomRepository
-                .findById(id)
-                .orElseThrow(
-                        () -> new RuntimeException(
-                                "Classroom not found."
-                        )
-                );
+                .findByIdAndActiveTrue(id)
+                .orElseThrow(() -> new RuntimeException("Classroom not found."));
+    }
+
+    // Update
+    public Classroom updateClassroom(
+            String id,
+            Classroom updated
+    ) {
+
+        Classroom classroom = classroomRepository
+                .findByIdAndActiveTrue(id)
+                .orElseThrow(() -> new RuntimeException("Classroom not found."));
+
+        classroom.setRoomNumber(updated.getRoomNumber());
+        classroom.setBuilding(updated.getBuilding());
+        classroom.setFloor(updated.getFloor());
+        classroom.setCameraId(updated.getCameraId());
+
+        return classroomRepository.save(classroom);
+    }
+
+    // Delete
+    public void deleteClassroom(String id) {
+
+        Classroom classroom = classroomRepository
+                .findByIdAndActiveTrue(id)
+                .orElseThrow(() -> new RuntimeException("Classroom not found."));
+
+        classroom.setActive(false);
+
+        classroomRepository.save(classroom);
     }
 }

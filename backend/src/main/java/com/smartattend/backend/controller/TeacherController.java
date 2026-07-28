@@ -44,4 +44,20 @@ public class TeacherController {
 
         return teacherService.getTeacherByEmail(email);
     }
+    // Update Teacher
+    @PutMapping("/{id}")
+    public Teacher updateTeacher(
+            @PathVariable String id,
+            @RequestBody Teacher teacher
+    ) {
+        return teacherService.updateTeacher(id, teacher);
+    }
+
+    // Delete Teacher
+    @DeleteMapping("/{id}")
+    public void deleteTeacher(
+            @PathVariable String id
+    ) {
+        teacherService.deleteTeacher(id);
+    }
 }

@@ -15,6 +15,8 @@ public class Section {
 
     private String section;
 
+    private boolean active;
+
     public Section() {
     }
 
@@ -48,5 +50,13 @@ public class Section {
 
     public void setSection(String section) {
         this.section = section;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 }

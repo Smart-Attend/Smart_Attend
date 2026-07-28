@@ -50,4 +50,20 @@ public class ClassroomController {
     ) {
         return classroomService.getClassroomById(id);
     }
+    // Update
+    @PutMapping("/{id}")
+    public Classroom updateClassroom(
+            @PathVariable String id,
+            @RequestBody Classroom classroom
+    ) {
+        return classroomService.updateClassroom(id, classroom);
+    }
+
+    // Delete
+    @DeleteMapping("/{id}")
+    public void deleteClassroom(
+            @PathVariable String id
+    ) {
+        classroomService.deleteClassroom(id);
+    }
 }

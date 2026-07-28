@@ -9,9 +9,7 @@ import java.util.Optional;
 public interface SectionRepository
         extends MongoRepository<Section, String> {
 
-    List<Section> findByDepartment(
-            String department
-    );
+    List<Section> findByDepartment(String department);
 
     List<Section> findByDepartmentAndSemester(
             String department,
@@ -23,4 +21,8 @@ public interface SectionRepository
             int semester,
             String section
     );
+
+    List<Section> findByActiveTrue();
+
+    Optional<Section> findByIdAndActiveTrue(String id);
 }

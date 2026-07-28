@@ -2,6 +2,8 @@ package com.smartattend.backend.service;
 
 import com.smartattend.backend.model.AttendanceSession;
 import com.smartattend.backend.repository.AttendanceSessionRepository;
+import com.smartattend.backend.model.Timetable;
+import com.smartattend.backend.repository.TimetableRepository;
 
 import org.springframework.stereotype.Service;
 
@@ -14,61 +16,64 @@ public class AttendanceSessionService {
 
     private final AttendanceSessionRepository repository;
 
+    private final TimetableRepository timetableRepository;
+
+    private final PythonService pythonService;
+
     public AttendanceSessionService(
-            AttendanceSessionRepository repository
-    ) {
-        this.repository = repository;
-    }
+        AttendanceSessionRepository repository,
+        TimetableRepository timetableRepository,
+        PythonService pythonService
+) {
+    this.repository = repository;
+    this.timetableRepository = timetableRepository;
+    this.pythonService = pythonService;
+}
 
     // Start Attendance Session
-    public AttendanceSession startSession(
-            AttendanceSession session
-    ) {
+    public AttendanceSession startSession(String timetableId) {
+
+    Timetable timetable = timetableRepository
+            .findByIdAndActiveTrue(timetableId)
+            .orElseThrow(() ->
+                    new RuntimeException("Timetable not found."));
 
         // Teacher validation
-        if (session.getTeacherId() == null ||
-                session.getTeacherId().isBlank()) {
+        AttendanceSession session = new AttendanceSession();
 
-            throw new RuntimeException(
-                    "Teacher is required."
-            );
-        }
-
-        // Subject validation
-        if (session.getSubjectCode() == null ||
-                session.getSubjectCode().isBlank()) {
-
-            throw new RuntimeException(
-                    "Subject is required."
-            );
-        }
-
-        // Section validation
-        if (session.getSectionIds() == null ||
-                session.getSectionIds().isEmpty()) {
-
-            throw new RuntimeException(
-                    "At least one section must be selected."
-            );
-        }
-
-        // Classroom validation
-        if (session.getClassroomId() == null ||
-                session.getClassroomId().isBlank()) {
-
-            throw new RuntimeException(
-                    "Classroom is required."
-            );
-        }
-
+        session.setTeacherId(timetable.getTeacherId());
+        session.setSubjectCode(timetable.getSubjectCode());
+        session.setSectionIds(
+                List.of(timetable.getSectionId())
+        );
+        session.setClassroomId(
+                timetable.getClassroomId()
+        );
+        
         // Check teacher already has an active session
-        if (repository.findByTeacherIdAndActiveTrue(
-                session.getTeacherId()
-        ).isPresent()) {
+        var activeSession =
+                repository.findByTeacherIdAndActiveTrue(
+                        session.getTeacherId()
+                );
 
-            throw new RuntimeException(
-                    "Teacher already has an active attendance session."
-            );
+        System.out.println("Teacher: " + session.getTeacherId());
+
+        if (activeSession.isPresent()) {
+
+        AttendanceSession s = activeSession.get();
+
+        System.out.println("===== ACTIVE SESSION =====");
+        System.out.println("ID        : " + s.getId());
+        System.out.println("Teacher   : " + s.getTeacherId());
+        System.out.println("Classroom : " + s.getClassroomId());
+        System.out.println("Subject   : " + s.getSubjectCode());
+        System.out.println("Active    : " + s.isActive());
+        System.out.println("StartTime : " + s.getStartTime());
+        System.out.println("==========================");
+
+        throw new RuntimeException(
+                "Teacher already has an active attendance session."
+        );
         }
 
         // Check classroom already has an active session
@@ -86,7 +91,11 @@ public class AttendanceSessionService {
         session.setEndTime(null);
         session.setActive(true);
 
-        return repository.save(session);
+        AttendanceSession savedSession = repository.save(session);
+
+        pythonService.startRecognition();
+
+        return savedSession;
     }
 
     // Stop Attendance Session
@@ -105,7 +114,11 @@ public class AttendanceSessionService {
         session.setActive(false);
         session.setEndTime(LocalDateTime.now());
 
-        return repository.save(session);
+        AttendanceSession saved = repository.save(session);
+
+        pythonService.stopRecognition();
+
+        return saved;
     }
 
     // Get All Sessions

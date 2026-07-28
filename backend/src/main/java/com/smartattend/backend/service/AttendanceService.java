@@ -9,15 +9,31 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
+import com.smartattend.backend.dto.AttendanceReportDTO;
+import com.smartattend.backend.model.AttendanceSession;
+import com.smartattend.backend.model.Student;
+import com.smartattend.backend.repository.AttendanceSessionRepository;
+import com.smartattend.backend.repository.StudentRepository;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
+
 @Service
 public class AttendanceService {
 
     private final AttendanceRepository attendanceRepository;
+    private final StudentRepository studentRepository;
+    private final AttendanceSessionRepository attendanceSessionRepository;
 
     public AttendanceService(
-            AttendanceRepository attendanceRepository
+            AttendanceRepository attendanceRepository,
+            StudentRepository studentRepository,
+            AttendanceSessionRepository attendanceSessionRepository
     ) {
         this.attendanceRepository = attendanceRepository;
+        this.studentRepository = studentRepository;
+        this.attendanceSessionRepository = attendanceSessionRepository;
     }
 
 
@@ -81,4 +97,54 @@ public class AttendanceService {
         return attendanceRepository
                 .findBySessionId(sessionId);
     }
+    public List<AttendanceReportDTO> getAttendanceReport(
+        String sessionId
+) {
+
+    AttendanceSession session =
+            attendanceSessionRepository
+                    .findById(sessionId)
+                    .orElseThrow(() ->
+                            new RuntimeException("Session not found"));
+
+    String section =
+            session.getSectionIds().get(0);
+
+    List<Student> students =
+            studentRepository
+                    .findBySectionAndActiveTrue(section);
+
+    List<Attendance> attendanceList =
+            attendanceRepository
+                    .findBySessionId(sessionId);
+
+    Set<String> presentUsns =
+            new HashSet<>();
+
+    for (Attendance attendance : attendanceList) {
+        presentUsns.add(attendance.getUsn());
+    }
+
+    List<AttendanceReportDTO> report =
+            new ArrayList<>();
+
+    for (Student student : students) {
+
+        String status =
+                presentUsns.contains(student.getUsn())
+                        ? "Present"
+                        : "Absent";
+
+        report.add(
+                new AttendanceReportDTO(
+                        student.getUsn(),
+                        student.getName(),
+                        status
+                )
+        );
+    }
+
+    return report;
+}
+
 }

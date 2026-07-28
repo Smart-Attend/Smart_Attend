@@ -1,49 +1,29 @@
 import cv2
 import os
-import requests
+
 from ultralytics import YOLO
 
-BACKEND_URL = "http://localhost:8080"
+# BACKEND_URL = "http://localhost:8080"
 
 # -------------------------------
 # Student Information
 # -------------------------------
 
-student_name = input("Enter Student Name: ").strip()
-usn = input("Enter USN: ").strip().upper()
-department = input("Enter Department: ").strip()
-semester = int(input("Enter Semester: "))
-section = input("Enter Section: ").strip().upper()
+import sys
+
+if len(sys.argv) < 3:
+    print("Usage: python register.py <USN> <StudentName>")
+    exit()
+
+usn = sys.argv[1].strip().upper()
+student_name = sys.argv[2].strip()
 
 # -------------------------------
 # Save student in Spring Boot
 # -------------------------------
 
-student_data = {
-    "name": student_name,
-    "usn": usn,
-    "department": department,
-    "semester": semester,
-    "section": section,
-    "registered": False
-}
 
-try:
 
-    response = requests.post(
-        f"{BACKEND_URL}/api/students",
-        json=student_data,
-        timeout=5
-    )
-
-    response.raise_for_status()
-
-    print("Student information saved successfully.")
-
-except requests.RequestException as e:
-
-    print("Could not register student:", e)
-    exit()
 
 
 # -------------------------------
@@ -286,12 +266,26 @@ cap.release()
 cv2.destroyAllWindows()
 
 
+import subprocess
+
 if current_pose >= len(poses):
 
     print(
         f"Registration completed for "
         f"{student_name} ({usn})"
     )
+
+    print("Generating embedding...")
+
+    subprocess.run(
+        [
+            "python",
+            "generate_embeddings.py",
+            usn
+        ]
+    )
+
+    print("Embedding generated successfully.")
 
 else:
 
