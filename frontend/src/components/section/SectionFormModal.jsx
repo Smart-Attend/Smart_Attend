@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-
+import { getAllSubjects } from "../../services/subjectService";
 export default function SectionFormModal({
   isOpen,
   onClose,
@@ -7,26 +7,65 @@ export default function SectionFormModal({
   section,
 }) {
   const [formData, setFormData] = useState({
-    department: "",
-    semester: "",
-    section: "",
-  });
-
+  department: "",
+  semester: "",
+  section: "",
+  subjectCodes: [],
+});
+  const [allSubjects, setAllSubjects] = useState([]);
+const [subjects, setSubjects] = useState([]);
+  const [showSubjects, setShowSubjects] = useState(false);
   useEffect(() => {
     if (section) {
       setFormData({
-        department: section.department || "",
-        semester: section.semester || "",
-        section: section.section || "",
-      });
+  department: section.department || "",
+  semester: section.semester || "",
+  section: section.section || "",
+  subjectCodes: section.subjectCodes || [],
+});
     } else {
       setFormData({
-        department: "",
-        semester: "",
-        section: "",
-      });
+  department: "",
+  semester: "",
+  section: "",
+  subjectCodes: [],
+});
     }
   }, [section, isOpen]);
+  useEffect(() => {
+  if (isOpen && allSubjects.length === 0) {
+    fetchSubjects();
+  }
+}, [isOpen]);
+
+useEffect(() => {
+  const filtered = allSubjects.filter(
+    (subject) =>
+      subject.semester === Number(formData.semester) &&
+      subject.department === formData.department
+  );
+
+  setSubjects(filtered);
+}, [allSubjects, formData.semester, formData.department]);
+const fetchSubjects = async () => {
+  try {
+    const data = await getAllSubjects();
+setAllSubjects(Array.isArray(data) ? data : []);
+
+  } catch (error) {
+    console.error(error);
+  }
+};
+useEffect(() => {
+  if (!isOpen || subjects.length === 0) return;
+
+  setFormData((prev) => ({
+    ...prev,
+    subjectCodes: prev.subjectCodes.filter((code) =>
+      subjects.some((subject) => subject.subjectCode === code)
+    ),
+  }));
+}, [subjects]);
 
   if (!isOpen) return null;
 
@@ -39,12 +78,17 @@ export default function SectionFormModal({
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (formData.subjectCodes.length === 0) {
+  alert("Please select at least one subject.");
+  return;
+}
 
-    onSave({
-      department: formData.department.trim(),
-      semester: Number(formData.semester),
-      section: formData.section.trim().toUpperCase(),
-    });
+   onSave({
+  department: formData.department.trim(),
+  semester: Number(formData.semester),
+  section: formData.section.trim().toUpperCase(),
+  subjectCodes: formData.subjectCodes,
+});
   };
 
   return (
@@ -74,6 +118,7 @@ export default function SectionFormModal({
             />
 
           </div>
+          
 
           <div>
 
@@ -93,7 +138,74 @@ export default function SectionFormModal({
             />
 
           </div>
+          
+  <div className="relative">
+  <label className="block mb-1 font-medium">
+    Subjects
+  </label>
 
+  <button
+    type="button"
+    onClick={() => setShowSubjects(!showSubjects)}
+    className="w-full border rounded-xl p-3 text-left bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+  >
+    {formData.subjectCodes.length > 0
+      ? `${formData.subjectCodes.length} subject(s) selected`
+      : "Select subjects"}
+  </button>
+
+  {showSubjects && (
+    <div className="absolute z-10 w-full mt-2 bg-white border rounded-xl shadow-lg max-h-48 overflow-y-auto">
+
+      {subjects.length === 0 ? (
+        <div className="p-3 text-gray-500">
+          No subjects available for this semester.
+        </div>
+      ) : (
+        subjects.map((subject) => {
+          const isSelected = formData.subjectCodes.includes(
+            subject.subjectCode
+          );
+
+          return (
+            <label
+              key={subject.id}
+              className="flex items-center gap-3 p-3 hover:bg-gray-50 cursor-pointer"
+            >
+              <input
+                type="checkbox"
+                checked={isSelected}
+                onChange={() => {
+                  setFormData((prev) => ({
+                    ...prev,
+                    subjectCodes: isSelected
+                      ? prev.subjectCodes.filter(
+                          (code) => code !== subject.subjectCode
+                        )
+                      : [
+                          ...prev.subjectCodes,
+                          subject.subjectCode,
+                        ],
+                  }));
+                }}
+                className="w-4 h-4"
+              />
+
+              <span>
+                {subject.subjectCode} - {subject.subjectName}
+              </span>
+            </label>
+          );
+        })
+      )}
+
+    </div>
+  )}
+
+  <p className="text-sm text-gray-500 mt-1">
+    Click to select multiple subjects.
+  </p>
+</div>
           <div>
 
             <label className="block mb-1 font-medium">

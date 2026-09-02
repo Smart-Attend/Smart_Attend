@@ -4,7 +4,7 @@ import com.smartattend.backend.model.Teacher;
 import com.smartattend.backend.service.TeacherService;
 
 import org.springframework.web.bind.annotation.*;
-
+import com.smartattend.backend.dto.ChangePasswordRequest;
 import java.util.List;
 
 @RestController
@@ -60,4 +60,11 @@ public class TeacherController {
     ) {
         teacherService.deleteTeacher(id);
     }
+    @PostMapping("/change-password")
+public String changePassword(
+@RequestBody ChangePasswordRequest request
+) {
+return teacherService.changePassword(request);
+}
+
 }

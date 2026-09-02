@@ -2,8 +2,8 @@ package com.smartattend.backend.model;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
-
 import java.util.List;
+
 
 @Document(collection = "teacher_assignments")
 public class TeacherAssignment {
@@ -21,7 +21,7 @@ public class TeacherAssignment {
     private List<String> sectionIds;
 
     // Classrooms allowed for this subject
-    private List<String> classroomIds;
+    
 
     // Whether this assignment is currently active
     private boolean active = true;
@@ -61,13 +61,9 @@ public class TeacherAssignment {
         this.sectionIds = sectionIds;
     }
 
-    public List<String> getClassroomIds() {
-        return classroomIds;
-    }
+    
 
-    public void setClassroomIds(List<String> classroomIds) {
-        this.classroomIds = classroomIds;
-    }
+    
 
     public boolean isActive() {
         return active;

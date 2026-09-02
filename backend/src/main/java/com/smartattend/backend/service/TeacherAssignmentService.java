@@ -23,13 +23,7 @@ public class TeacherAssignmentService {
             TeacherAssignment assignment
     ) {
 
-        if (assignment.getTeacherId() == null ||
-                assignment.getTeacherId().isBlank()) {
-
-            throw new RuntimeException(
-                    "Teacher is required."
-            );
-        }
+        
 
         if (assignment.getSubjectCode() == null ||
                 assignment.getSubjectCode().isBlank()) {
@@ -46,14 +40,14 @@ public class TeacherAssignmentService {
                     "At least one section must be assigned."
             );
         }
+if (assignment.getTeacherId() == null ||
+        assignment.getTeacherId().isBlank()) {
 
-        if (assignment.getClassroomIds() == null ||
-                assignment.getClassroomIds().isEmpty()) {
-
-            throw new RuntimeException(
-                    "At least one classroom must be assigned."
-            );
-        }
+    throw new RuntimeException(
+            "Teacher is required."
+    );
+}
+        
 
         if (repository.findByTeacherIdAndSubjectCodeAndActiveTrue(
                 assignment.getTeacherId(),
@@ -97,8 +91,7 @@ public class TeacherAssignmentService {
         existing.setTeacherId(assignment.getTeacherId());
         existing.setSubjectCode(assignment.getSubjectCode());
         existing.setSectionIds(assignment.getSectionIds());
-        existing.setClassroomIds(assignment.getClassroomIds());
-
+        
         return repository.save(existing);
         }
 

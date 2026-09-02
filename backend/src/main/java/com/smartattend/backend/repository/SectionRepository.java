@@ -16,11 +16,11 @@ public interface SectionRepository
             int semester
     );
 
-    Optional<Section> findByDepartmentAndSemesterAndSection(
-            String department,
-            int semester,
-            String section
-    );
+    Optional<Section> findByDepartmentAndSemesterAndSectionAndActiveTrue(
+        String department,
+        int semester,
+        String section
+);
 
     List<Section> findByActiveTrue();
 

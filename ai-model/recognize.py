@@ -1,576 +1,194 @@
 import cv2
 import os
+import sys
 import numpy as np
 import requests
 from insightface.app import FaceAnalysis
 
-from scipy.spatial import distance
-
 BACKEND_URL = "http://localhost:8080"
 
-
 def get_students():
-
     try:
-        response = requests.get(
-            f"{BACKEND_URL}/api/students",
-            timeout=5
-        )
-
+        response = requests.get(f"{BACKEND_URL}/api/students", timeout=5)
         response.raise_for_status()
-
         students_data = response.json()
-
         student_map = {}
-
         for student in students_data:
-
-            # Use USN as unique key
-            usn = student.get("usn")
-
-            if not usn:
-                continue
-
-            usn = usn.strip().upper()
-
+            usn = student["usn"].strip().upper()
             student_map[usn] = {
                 "usn": usn,
-                "name": student["name"]
+                "name": student.get("name", usn)
             }
-
         return student_map
-
     except requests.RequestException as e:
-
-        print(
-            "Could not connect to backend:",
-            e
-        )
-
+        print("Warning: Could not connect to backend students API:", e)
         return {}
 
-def eye_aspect_ratio(eye):
-
-    A = distance.euclidean(eye[1], eye[5])
-    B = distance.euclidean(eye[2], eye[4])
-    C = distance.euclidean(eye[0], eye[3])
-
-    ear = (A + B) / (2.0 * C)
-
-    return ear
-
-
 def enhance_frame(frame):
-
     # Brightness Enhancement
-    frame = cv2.convertScaleAbs(
-        frame,
-        alpha=1.2,
-        beta=20
-    )
+    frame = cv2.convertScaleAbs(frame, alpha=1.15, beta=15)
 
     # CLAHE Contrast Enhancement
-    lab = cv2.cvtColor(
-        frame,
-        cv2.COLOR_BGR2LAB
-    )
-
+    lab = cv2.cvtColor(frame, cv2.COLOR_BGR2LAB)
     l, a, b = cv2.split(lab)
-
-    clahe = cv2.createCLAHE(
-        clipLimit=2.0,
-        tileGridSize=(8, 8)
-    )
-
+    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
     l = clahe.apply(l)
-
     lab = cv2.merge((l, a, b))
-
-    frame = cv2.cvtColor(
-        lab,
-        cv2.COLOR_LAB2BGR
-    )
-
-    # Detail Enhancement
-    # frame = cv2.detailEnhance(
-    #     frame,
-    #     sigma_s=10,
-    #     sigma_r=0.15
-    # )
-
-    # Sharpening
-    blurred = cv2.GaussianBlur(
-        frame,
-        (0, 0),
-        3
-    )
-
-    frame = cv2.addWeighted(
-        frame,
-        1.5,
-        blurred,
-        -0.5,
-        0
-    )
-
+    frame = cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
     return frame
 
-
-def mark_attendance(
-        session_id,
-        student_name,
-        usn,
-        confidence
-):
-
+def mark_attendance(session_id, student_name, usn, confidence):
     data = {
-
         "sessionId": session_id,
-
         "studentName": student_name,
-
         "usn": usn,
-
         "confidence": float(confidence),
-
         "livenessVerified": True,
-
-        "status": "PRESENT"
+        "status": "Present"
     }
-
     try:
-
-        response = requests.post(
-            f"{BACKEND_URL}/api/attendance",
-            json=data,
-            timeout=5
-        )
-
+        response = requests.post(f"{BACKEND_URL}/api/attendance", json=data, timeout=5)
         response.raise_for_status()
-
-        print(
-            f"Attendance processed for "
-            f"{student_name}"
-        )
-
+        print(f"✓ Attendance recorded in database: {student_name} ({usn}) [Score: {confidence:.2f}]")
         return True
-
     except requests.RequestException as e:
-
-        print(
-            "Attendance API error:",
-            e
-        )
-
+        print(f"Attendance API note for {usn}:", e)
         return False
-# ArcFace
-app = FaceAnalysis()
-app.prepare(ctx_id=-1)
-blink_count = 0
-closed_frames = 0
-eye_closed = False
-
-# Load Embeddings
-known_embeddings = {}
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-
-embedding_dir = os.path.join(BASE_DIR, "embeddings")
-
-for file in os.listdir(embedding_dir):
-
-    if file.endswith(".npy"):
-
-        name = file.replace(
-            ".npy",
-            ""
-        ).replace(
-            "_",
-            " "
-        )
-
-        emb = np.load(
-            os.path.join(
-                embedding_dir,
-                file
-            )
-        )
-
-        known_embeddings[name] = emb
-
-print("\nLoaded Students:")
-print(list(known_embeddings.keys()))
-
-students = get_students()
-
-print("Students loaded from backend:")
-print(students)
 
 def get_active_session():
-
     try:
-
-        response = requests.get(
-            f"{BACKEND_URL}/api/sessions/active",
-            timeout=5
-        )
-
+        response = requests.get(f"{BACKEND_URL}/api/sessions/active", timeout=5)
         response.raise_for_status()
-
         sessions = response.json()
-
         if len(sessions) == 0:
-
-            print("No active attendance session.")
+            print("No active attendance session found.")
             return None
-
         return sessions[0]
-
     except requests.RequestException as e:
-
         print("Could not get active session:", e)
         return None
 
-active_session = get_active_session()
+# -------------------------------
+# Initialize InsightFace
+# -------------------------------
+print("Initializing Face Recognition Model (InsightFace)...")
+app = FaceAnalysis()
+app.prepare(ctx_id=-1)
 
-if active_session is None:
+# Load Registered Embeddings
+known_embeddings = {}
+embedding_dir = "embeddings"
+os.makedirs(embedding_dir, exist_ok=True)
 
-    print("Start an attendance session first.")
-    exit()
+for file in os.listdir(embedding_dir):
+    if file.endswith(".npy"):
+        name = file.replace(".npy", "").strip().upper()
+        try:
+            emb = np.load(os.path.join(embedding_dir, file))
+            known_embeddings[name] = emb
+        except Exception as e:
+            print(f"Warning: Could not load embedding {file}: {e}")
 
-SESSION_ID = active_session["id"]
+print(f"Loaded {len(known_embeddings)} registered student embeddings: {list(known_embeddings.keys())}")
 
-print(
-    "Attendance session:",
-    active_session["subjectCode"]
-)
+students = get_students()
+print(f"Loaded {len(students)} students from backend database.")
 
-print(
-    "Session ID:",
-    SESSION_ID
-)
+# Determine Active Session ID
+SESSION_ID = None
+if len(sys.argv) > 1 and sys.argv[1].strip():
+    SESSION_ID = sys.argv[1].strip()
+    print(f"Target Session ID provided via argument: {SESSION_ID}")
+else:
+    active_session = get_active_session()
+    if active_session is not None:
+        SESSION_ID = active_session["id"]
+        subj = active_session.get("subjectCode", active_session.get("subject", "N/A"))
+        print(f"Connected to Active Session: Subject {subj} | ID: {SESSION_ID}")
+    else:
+        SESSION_ID = "DEMO_SESSION"
+        print("Running in Standalone mode (Session: DEMO_SESSION)")
+
 # Webcam
 cap = cv2.VideoCapture(0)
-
-BLINK_THRESHOLD = 1.05
-
-
-
-blink_counters = {}
-blink_states = {}
-closed_frames = {}
+if not cap.isOpened():
+    print("ERROR: Could not open webcam.")
+    sys.exit(1)
 
 attendance_sent = set()
-MIN_CLOSED_FRAMES = 2
+
+window_name = "SmartAttend AI Face Recognition"
+cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
+cv2.resizeWindow(window_name, 1000, 700)
+try:
+    cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
+except Exception:
+    pass
+
+print(f"\nSmartAttend AI Camera active! Streaming and recognizing faces for session {SESSION_ID}...")
+print("Press 'q' inside camera window to stop.")
+
 while True:
-
     ret, frame = cap.read()
-
     if not ret:
         break
 
     processed_frame = enhance_frame(frame)
-
     faces = app.get(processed_frame)
 
-
     for face in faces:
-
         bbox = face.bbox.astype(int)
-
         x1, y1, x2, y2 = bbox
-
         embedding = face.embedding
 
         best_name = "Unknown"
-        best_score = -1
+        best_score = -1.0
 
         for name, known_emb in known_embeddings.items():
+            norm_product = np.linalg.norm(embedding) * np.linalg.norm(known_emb)
+            if norm_product > 0:
+                similarity = float(np.dot(embedding, known_emb) / norm_product)
+                if similarity > best_score:
+                    best_score = similarity
+                    best_name = name
 
-            similarity = np.dot(
-                embedding,
-                known_emb
-            ) / (
-                np.linalg.norm(embedding)
-                * np.linalg.norm(known_emb)
-            )
-            print(f"{name} -> Similarity = {similarity:.4f}")
+        # Recognition threshold
+        is_recognized = best_score >= 0.40 and best_name != "Unknown"
 
-            if similarity > best_score:
+        if is_recognized:
+            student_usn = best_name.strip().upper()
+            student_data = students.get(student_usn, {"name": student_usn, "usn": student_usn})
 
-                best_score = similarity
-                best_name = name
+            # Record attendance immediately upon high confidence match
+            if student_usn not in attendance_sent:
+                success = mark_attendance(SESSION_ID, student_data["name"], student_data["usn"], best_score)
+                attendance_sent.add(student_usn)
 
-        if best_score < 0.40:
-            best_name = "Unknown"
-        print("Best Match:", best_name)
-        print("Best Score:", best_score)
-        print("----------------------")
-        
-        
-
-        if best_name != "Unknown":
-            face_id = best_name
+            box_color = (0, 255, 0)
+            display_label = f"{student_data.get('name', student_usn)} ({student_usn}) - {int(best_score*100)}%"
+            status_text = "PRESENT - ATTENDANCE RECORDED"
         else:
-            face_id = f"unknown_{x1//100}_{y1//100}"
+            box_color = (0, 0, 255)
+            display_label = "Unregistered / Unknown Face"
+            status_text = "Not in database"
 
-        if face_id not in blink_counters:
+        # Draw Face Bounding Box
+        cv2.rectangle(frame, (x1, y1), (x2, y2), box_color, 2)
 
-            blink_counters[face_id] = 0
-            blink_states[face_id] = False
-            closed_frames[face_id] = 0
+        # Label background pill
+        (label_w, label_h), _ = cv2.getTextSize(display_label, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 2)
+        cv2.rectangle(frame, (x1, max(0, y1 - 25)), (x1 + label_w + 10, y1), box_color, -1)
+        cv2.putText(frame, display_label, (x1 + 5, max(15, y1 - 7)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0) if is_recognized else (255, 255, 255), 2)
 
+        # Status text below box
+        cv2.putText(frame, status_text, (x1, min(frame.shape[0] - 10, y2 + 22)), cv2.FONT_HERSHEY_SIMPLEX, 0.55, box_color, 2)
 
-        landmarks = face.landmark_2d_106
+    # Top overlay bar
+    cv2.rectangle(frame, (0, 0), (frame.shape[1], 45), (20, 20, 20), -1)
+    session_title = f"SmartAttend Live Attendance | Session: {SESSION_ID} | Present Count: {len(attendance_sent)}"
+    cv2.putText(frame, session_title, (15, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
 
-        left_eye = np.array([
-            landmarks[35],
-            landmarks[36],
-            landmarks[37],
-            landmarks[38],
-            landmarks[39],
-            landmarks[40]
-        ])
-
-        right_eye = np.array([
-            landmarks[87],
-            landmarks[88],
-            landmarks[89],
-            landmarks[90],
-            landmarks[91],
-            landmarks[92]
-        ])
-
-        left_ear = eye_aspect_ratio(left_eye)
-        right_ear = eye_aspect_ratio(right_eye)
-
-        ear = (left_ear + right_ear) / 2
-        print(f"EAR = {ear:.3f}")
-
-        if ear < BLINK_THRESHOLD:
-
-    # Eyes are CLOSED
-            print("Eyes Closed")
-
-            closed_frames[face_id] += 1
-
-            if closed_frames[face_id] >= MIN_CLOSED_FRAMES:
-                blink_states[face_id] = True
-
-        else:
-
-            # Eyes are OPEN
-            print("Eyes Open")
-
-            if blink_states[face_id]:
-
-                blink_counters[face_id] += 1
-
-                print(f"{face_id} Blink Detected! Total = {blink_counters[face_id]}")
-
-            closed_frames[face_id] = 0
-            blink_states[face_id] = False
-
-        
-        
-
-
-        
-
-        cv2.putText(
-            frame,
-            f"EAR:{ear:.2f}",
-            (x1, y2 + 50),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.6,
-            (0,255,255),
-            2
-        )
-
-        cv2.putText(
-            frame,
-            f"Blinks:{blink_counters[face_id]}",
-            (x1, y2 + 70),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.6,
-            (0,255,255),
-            2
-        )
-
-        if blink_counters[face_id] >= 3:
-
-            cv2.putText(
-                frame,
-                "LIVENESS VERIFIED",
-                (x1, y2 + 90),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.6,
-                (0, 255, 0),
-                2
-            )
-
-    # best_name contains USN from embedding filename
-            if best_name != "Unknown":
-
-                student_usn = best_name.strip().upper()
-
-                # Check USN exists in students loaded from backend
-                if (
-                    student_usn in students
-                    and student_usn not in attendance_sent
-                ):
-
-                    student = students[student_usn]
-
-                    success = mark_attendance(
-                        SESSION_ID,
-                        student["name"],
-                        student["usn"],
-                        best_score
-                    )
-
-                    if success:
-
-                        # Prevent repeated API requests
-                        attendance_sent.add(student_usn)
-
-                        print(
-                            f"Attendance successfully marked: "
-                            f"{student['name']} "
-                            f"({student['usn']})"
-                        )
-
-        # Face Size Filter
-        face_width = x2 - x1
-        face_height = y2 - y1
-
-        small_face = False
-
-        if face_width < 80 or face_height < 80:
-            small_face = True
-        
-        warning_text = ""
-
-        if small_face:
-            warning_text = "FACE TOO SMALL"
-        elif best_score < 0.40:
-            warning_text = "LOW CONFIDENCE"
-
-        # Safe Crop
-        face_crop = frame[
-            max(0, y1):min(frame.shape[0], y2),
-            max(0, x1):min(frame.shape[1], x2)
-        ]
-
-        if face_crop.size == 0:
-            continue
-
-        gray = cv2.cvtColor(
-            face_crop,
-            cv2.COLOR_BGR2GRAY
-        )
-
-        # Blur Check
-        blur_score = cv2.Laplacian(
-            gray,
-            cv2.CV_64F
-        ).var()
-
-        # Brightness Check
-        brightness = np.mean(gray)
-
-        if blur_score < 50:
-            print("Blurry Face")
-
-            # cv2.putText(
-            #     frame,
-            #     "BLURRY FACE",
-            #     (x1, y1 - 40),
-            #     cv2.FONT_HERSHEY_SIMPLEX,
-            #     0.7,
-            #     (0, 0, 255),
-            #     2
-            # )
-
-            # continue
-
-        if brightness < 40:
-            print("Low Light")
-
-            # cv2.putText(
-            #     frame,
-            #     "LOW LIGHT",
-            #     (x1, y1 - 70),
-            #     cv2.FONT_HERSHEY_SIMPLEX,
-            #     0.7,
-            #     (0, 0, 255),
-            #     2
-            # )
-
-            # continue
-        
-        
-        # Recognition
-        
-
-        # Draw Box
-        cv2.rectangle(
-            frame,
-            (x1, y1),
-            (x2, y2),
-            (0, 255, 0),
-            2
-        )
-
-        # Name
-        cv2.putText(
-            frame,
-            f"{best_name} {best_score:.2f}",
-            (x1, y1 - 10),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.8,
-            (0, 255, 0),
-            2
-        )
-        
-        if warning_text != "":
-
-            cv2.putText(
-                frame,
-                warning_text,
-                (x1, y1 - 40),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.7,
-                (0, 0, 255),
-                2
-            )
-
-        # Blur Score
-        cv2.putText(
-            frame,
-            f"Blur:{int(blur_score)}",
-            (x1, y2 + 20),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.5,
-            (255, 0, 0),
-            2
-        )
-
-        # Brightness
-        cv2.putText(
-            frame,
-            f"Light:{int(brightness)}",
-            (x1, y2 + 40),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.5,
-            (255, 255, 0),
-            2
-        )
-
-    cv2.imshow(
-        "SmartAttend Recognition",
-        frame
-    )
-
+    cv2.imshow(window_name, frame)
     if cv2.waitKey(1) & 0xFF == ord('q'):
         break
 

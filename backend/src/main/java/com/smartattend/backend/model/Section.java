@@ -2,7 +2,7 @@ package com.smartattend.backend.model;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
-
+import java.util.List;
 @Document(collection = "sections")
 public class Section {
 
@@ -16,6 +16,7 @@ public class Section {
     private String section;
 
     private boolean active;
+    private List<String> subjectCodes;
 
     public Section() {
     }
@@ -59,4 +60,11 @@ public class Section {
     public void setActive(boolean active) {
         this.active = active;
     }
+    public List<String> getSubjectCodes() {
+    return subjectCodes;
+}
+
+public void setSubjectCodes(List<String> subjectCodes) {
+    this.subjectCodes = subjectCodes;
+}
 }

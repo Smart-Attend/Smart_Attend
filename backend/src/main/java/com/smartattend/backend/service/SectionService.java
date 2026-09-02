@@ -18,11 +18,11 @@ public class SectionService {
     // Add
     public Section addSection(Section section) {
 
-        if (repository.findByDepartmentAndSemesterAndSection(
-                section.getDepartment(),
-                section.getSemester(),
-                section.getSection()
-        ).isPresent()) {
+        if (repository.findByDepartmentAndSemesterAndSectionAndActiveTrue(
+        section.getDepartment(),
+        section.getSemester(),
+        section.getSection()
+).isPresent()) {
 
             throw new RuntimeException("Section already exists.");
         }

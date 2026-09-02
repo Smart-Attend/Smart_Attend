@@ -1,3 +1,4 @@
+
 package com.smartattend.backend.service;
 
 import com.smartattend.backend.model.Classroom;
@@ -18,7 +19,10 @@ public class ClassroomService {
     // Add
     public Classroom addClassroom(Classroom classroom) {
 
-        if (classroomRepository.findByRoomNumber(classroom.getRoomNumber()).isPresent()) {
+        if (classroomRepository
+                .findByRoomNumberAndActiveTrue(classroom.getRoomNumber())
+                .isPresent()) {
+
             throw new RuntimeException("Room already exists.");
         }
 
@@ -36,7 +40,7 @@ public class ClassroomService {
     public Classroom getRoom(String roomNumber) {
 
         return classroomRepository
-                .findByRoomNumber(roomNumber)
+                .findByRoomNumberAndActiveTrue(roomNumber)
                 .orElseThrow(() -> new RuntimeException("Classroom not found."));
     }
 
@@ -78,3 +82,4 @@ public class ClassroomService {
         classroomRepository.save(classroom);
     }
 }
+

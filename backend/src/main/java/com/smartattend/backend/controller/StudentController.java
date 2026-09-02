@@ -56,6 +56,24 @@ public class StudentController {
         return ResponseEntity.badRequest().body("Registration Failed");
     }
 
+    @PostMapping("/{id}/register-face-images")
+    public ResponseEntity<?> registerFaceWithImages(
+            @PathVariable String id,
+            @RequestBody com.smartattend.backend.dto.RegisterFaceImagesRequest request
+    ) {
+        if (request == null || request.getImages() == null || request.getImages().isEmpty()) {
+            return ResponseEntity.badRequest().body("No face photos received for registration.");
+        }
+
+        boolean success = studentService.registerFaceWithImages(id, request.getImages());
+
+        if (success) {
+            return ResponseEntity.ok("Face Registered Successfully with Multi-Angle Photos");
+        }
+
+        return ResponseEntity.badRequest().body("Face registration failed during embedding generation.");
+    }
+
     @DeleteMapping("/{id}/permanent")
     public ResponseEntity<?> permanentDeleteStudent(
             @PathVariable String id

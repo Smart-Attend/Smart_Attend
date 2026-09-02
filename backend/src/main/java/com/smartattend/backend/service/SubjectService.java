@@ -4,6 +4,7 @@ import com.smartattend.backend.model.Subject;
 import com.smartattend.backend.repository.SubjectRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -21,14 +22,19 @@ public class SubjectService {
     public Subject addSubject(
             Subject subject
     ) {
-
-        if (subjectRepository
-                .findBySubjectCode(subject.getSubjectCode())
+        if (subjectRepository.findBySubjectCodeAndActiveTrue(subject.getSubjectCode())
                 .isPresent()) {
-
             throw new RuntimeException(
                     "Subject code already exists."
             );
+        }
+
+        if (subject.getDepartments() == null || subject.getDepartments().isEmpty()) {
+            if (subject.getDepartment() != null && !subject.getDepartment().isBlank()) {
+                subject.setDepartment(subject.getDepartment());
+            } else {
+                subject.setDepartments(new ArrayList<>());
+            }
         }
 
         subject.setActive(true);
@@ -39,11 +45,10 @@ public class SubjectService {
     // Get All Subjects
     public List<Subject> getAllSubjects() {
         return subjectRepository.findByActiveTrue();
-}
+    }
 
     // Get Active Subjects
     public List<Subject> getActiveSubjects() {
-
         return subjectRepository.findByActiveTrue();
     }
 
@@ -52,29 +57,32 @@ public class SubjectService {
             String department,
             int semester
     ) {
-
         return subjectRepository.findByDepartmentAndSemester(
                 department,
                 semester
         );
     }
+
     // Update Subject
-public Subject updateSubject(String id, Subject updatedSubject) {
+    public Subject updateSubject(String id, Subject updatedSubject) {
+        Subject subject = subjectRepository.findByIdAndActiveTrue(id)
+                .orElseThrow(() -> new RuntimeException("Subject not found"));
 
-    Subject subject = subjectRepository.findByIdAndActiveTrue(id)
-            .orElseThrow(() -> new RuntimeException("Subject not found"));
+        subject.setSubjectCode(updatedSubject.getSubjectCode());
+        subject.setSubjectName(updatedSubject.getSubjectName());
+        subject.setSemester(updatedSubject.getSemester());
 
-    subject.setSubjectCode(updatedSubject.getSubjectCode());
-    subject.setSubjectName(updatedSubject.getSubjectName());
-    subject.setDepartment(updatedSubject.getDepartment());
-    subject.setSemester(updatedSubject.getSemester());
+        if (updatedSubject.getDepartments() != null && !updatedSubject.getDepartments().isEmpty()) {
+            subject.setDepartments(updatedSubject.getDepartments());
+        } else if (updatedSubject.getDepartment() != null) {
+            subject.setDepartment(updatedSubject.getDepartment());
+        }
 
-    return subjectRepository.save(subject);
-}
+        return subjectRepository.save(subject);
+    }
 
-// Delete Subject (Soft Delete)
+    // Delete Subject (Soft Delete)
     public void deleteSubject(String id) {
-
         Subject subject = subjectRepository.findByIdAndActiveTrue(id)
                 .orElseThrow(() -> new RuntimeException("Subject not found"));
 

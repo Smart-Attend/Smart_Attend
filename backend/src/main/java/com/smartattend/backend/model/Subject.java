@@ -4,6 +4,9 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Document(collection = "subjects")
 public class Subject {
 
@@ -17,9 +20,11 @@ public class Subject {
 
     private String department;
 
+    private List<String> departments = new ArrayList<>();
+
     private int semester;
 
-    private boolean active;
+    private boolean active = true;
 
     public Subject() {
     }
@@ -49,11 +54,45 @@ public class Subject {
     }
 
     public String getDepartment() {
+        if (department != null && !department.isBlank()) {
+            return department;
+        }
+        if (departments != null && !departments.isEmpty()) {
+            return String.join(", ", departments);
+        }
         return department;
     }
 
     public void setDepartment(String department) {
         this.department = department;
+        if (department != null && !department.isBlank() && (departments == null || departments.isEmpty())) {
+            this.departments = new ArrayList<>();
+            for (String d : department.split(",")) {
+                if (!d.trim().isEmpty()) {
+                    this.departments.add(d.trim());
+                }
+            }
+        }
+    }
+
+    public List<String> getDepartments() {
+        if ((departments == null || departments.isEmpty()) && department != null && !department.isBlank()) {
+            List<String> list = new ArrayList<>();
+            for (String d : department.split(",")) {
+                if (!d.trim().isEmpty()) {
+                    list.add(d.trim());
+                }
+            }
+            return list;
+        }
+        return departments != null ? departments : new ArrayList<>();
+    }
+
+    public void setDepartments(List<String> departments) {
+        this.departments = departments != null ? departments : new ArrayList<>();
+        if (!this.departments.isEmpty()) {
+            this.department = String.join(", ", this.departments);
+        }
     }
 
     public int getSemester() {

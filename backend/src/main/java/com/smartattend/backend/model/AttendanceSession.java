@@ -5,6 +5,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Document(collection = "attendance_sessions")
@@ -13,32 +14,48 @@ public class AttendanceSession {
     @Id
     private String id;
 
-    // Teacher who started the attendance
+    // Single Timetable entry ID (or primary ID)
+    private String timetableId;
+
+    // Multiple timetable IDs if sections were combined
+    private List<String> timetableIds = new ArrayList<>();
+
+    // Teacher who owns the session
     private String teacherId;
 
-    // Subject selected
+    // Subject
     private String subjectCode;
 
-    // Multiple sections selected
-    private List<String> sectionIds;
+    // Sections (single or combined)
+    private List<String> sectionIds = new ArrayList<>();
 
     // Classroom selected
     private String classroomId;
 
-    // Camera mapped to the classroom
-    
+    // Scheduled times from timetable
+    private String scheduledStartTime;
+    private String scheduledEndTime;
 
-    // Attendance date
+    // Original Attendance date
     private LocalDate date;
 
-    // Session start time
+    // Actual session start time
     private LocalDateTime startTime;
 
-    // Session end time
+    // Actual session completion time
     private LocalDateTime endTime;
 
-    // Whether attendance session is currently active
-    private boolean active;
+    // Whether attendance session is currently active (occupies room)
+    private boolean active = true;
+
+    // Whether AI face recognition / camera is actively running
+    private boolean recognitionActive = false;
+
+    // Status: INITIALIZED, IN_PROGRESS, COMPLETED, CANCELLED
+    private String status = "INITIALIZED";
+
+    // Whether this session was created by combining multiple sections
+    private boolean isCombined = false;
 
     public AttendanceSession() {
     }
@@ -49,6 +66,22 @@ public class AttendanceSession {
 
     public void setId(String id) {
         this.id = id;
+    }
+
+    public String getTimetableId() {
+        return timetableId;
+    }
+
+    public void setTimetableId(String timetableId) {
+        this.timetableId = timetableId;
+    }
+
+    public List<String> getTimetableIds() {
+        return timetableIds;
+    }
+
+    public void setTimetableIds(List<String> timetableIds) {
+        this.timetableIds = timetableIds != null ? timetableIds : new ArrayList<>();
     }
 
     public String getTeacherId() {
@@ -72,7 +105,7 @@ public class AttendanceSession {
     }
 
     public void setSectionIds(List<String> sectionIds) {
-        this.sectionIds = sectionIds;
+        this.sectionIds = sectionIds != null ? sectionIds : new ArrayList<>();
     }
 
     public String getClassroomId() {
@@ -83,7 +116,22 @@ public class AttendanceSession {
         this.classroomId = classroomId;
     }
 
-    
+    public String getScheduledStartTime() {
+        return scheduledStartTime;
+    }
+
+    public void setScheduledStartTime(String scheduledStartTime) {
+        this.scheduledStartTime = scheduledStartTime;
+    }
+
+    public String getScheduledEndTime() {
+        return scheduledEndTime;
+    }
+
+    public void setScheduledEndTime(String scheduledEndTime) {
+        this.scheduledEndTime = scheduledEndTime;
+    }
+
     public LocalDate getDate() {
         return date;
     }
@@ -114,5 +162,29 @@ public class AttendanceSession {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public boolean isRecognitionActive() {
+        return recognitionActive;
+    }
+
+    public void setRecognitionActive(boolean recognitionActive) {
+        this.recognitionActive = recognitionActive;
+    }
+
+    public String getStatus() {
+        return status != null ? status : (active ? "IN_PROGRESS" : "COMPLETED");
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public boolean isCombined() {
+        return isCombined;
+    }
+
+    public void setCombined(boolean combined) {
+        isCombined = combined;
     }
 }

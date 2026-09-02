@@ -3,7 +3,7 @@ package com.smartattend.backend.controller;
 import com.smartattend.backend.dto.LoginRequest;
 import com.smartattend.backend.dto.LoginResponse;
 import com.smartattend.backend.service.AuthService;
-
+import com.smartattend.backend.dto.ChangePasswordRequest;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -32,4 +32,14 @@ public class AuthController {
     ) {
         return authService.teacherLogin(request);
     }
+    
+// Admin Change Password
+@PostMapping("/admin/change-password")
+public String changeAdminPassword(
+        @RequestBody ChangePasswordRequest request
+) {
+    return authService.changeAdminPassword(request);
+}
+
+
 }

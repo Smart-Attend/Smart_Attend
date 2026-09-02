@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus, Search, Pencil, Trash2 } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Building2 } from "lucide-react";
 
 import ClassroomFormModal from "../../components/classroom/ClassroomFormModal";
 
@@ -73,15 +73,16 @@ export default function Classrooms() {
   );
 
   return (
-    <div className="p-8">
-      <div className="flex justify-between items-center mb-8">
+    <div className="space-y-6 max-w-7xl mx-auto text-left">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800">
-            Classrooms
+          <h1 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
+            <Building2 className="w-8 h-8 text-blue-600" />
+            Smart Classrooms & Labs
           </h1>
-
-          <p className="text-gray-500 mt-1">
-            Manage Classrooms
+          <p className="text-slate-500 text-sm mt-1 font-medium">
+            Manage lecture halls, laboratory spaces, seating capacities, and camera allocations
           </p>
         </div>
 
@@ -90,26 +91,32 @@ export default function Classrooms() {
             setSelectedClassroom(null);
             setIsModalOpen(true);
           }}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl shadow"
+          className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-sm px-6 py-3.5 rounded-2xl shadow-lg shadow-blue-500/25 transition duration-200 cursor-pointer"
         >
-          <Plus size={20} />
+          <Plus size={18} />
           Add Classroom
         </button>
       </div>
 
-      <div className="relative w-80 mb-6">
-        <Search
-          className="absolute left-3 top-3 text-gray-400"
-          size={18}
-        />
+      {/* Search and Stats Bar */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+        <div className="relative w-full sm:w-96">
+          <Search
+            className="absolute left-3.5 top-3.5 text-slate-400"
+            size={18}
+          />
+          <input
+            type="text"
+            placeholder="Search room number, building, camera ID..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full bg-white border border-slate-200 rounded-2xl py-3 pl-11 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-xs"
+          />
+        </div>
 
-        <input
-          type="text"
-          placeholder="Search classroom..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full border rounded-xl py-2 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
+        <div className="text-xs font-bold text-slate-500">
+          Showing <span className="text-slate-900 font-extrabold">{filteredClassrooms.length}</span> of {classrooms.length} smart rooms
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-2xl shadow bg-white">

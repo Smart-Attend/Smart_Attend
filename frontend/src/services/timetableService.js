@@ -5,6 +5,16 @@ export const getAllTimetables = async () => {
     return response.data;
 };
 
+export const getTimetablesByDay = async (dayOfWeek) => {
+    const response = await api.get(`/timetable/day/${dayOfWeek}`);
+    return response.data;
+};
+
+export const getTeacherTimetable = async (teacherId) => {
+    const response = await api.get(`/timetable/teacher/${teacherId}`);
+    return response.data;
+};
+
 export const addTimetable = async (timetable) => {
     const response = await api.post("/timetable", timetable);
     return response.data;

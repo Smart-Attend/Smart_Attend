@@ -26,10 +26,18 @@ public class TimetableController {
         return service.addTimetable(timetable);
     }
 
-    // Get All
+    // Get All (Weekly Timetable)
     @GetMapping
     public List<Timetable> getAllTimetables() {
         return service.getAllTimetables();
+    }
+
+    // Get Timetables for a specific Day
+    @GetMapping("/day/{dayOfWeek}")
+    public List<Timetable> getTimetablesByDay(
+            @PathVariable String dayOfWeek
+    ) {
+        return service.getTimetablesByDay(dayOfWeek);
     }
 
     // Get One Teacher Timetable
@@ -38,6 +46,14 @@ public class TimetableController {
             @PathVariable String teacherId
     ) {
         return service.getTeacherTimetable(teacherId);
+    }
+
+    // Get Today's Timetable for Teacher
+    @GetMapping("/teacher/{teacherId}/today")
+    public List<Timetable> getTodayTimetable(
+            @PathVariable String teacherId
+    ) {
+        return service.getTodayTimetable(teacherId);
     }
 
     // Update
@@ -56,12 +72,4 @@ public class TimetableController {
     ) {
         service.deleteTimetable(id);
     }
-
-    @GetMapping("/teacher/{teacherId}/today")
-    public List<Timetable> getTodayTimetable(
-            @PathVariable String teacherId
-    ) {
-        return service.getTodayTimetable(teacherId);
-    }
-
 }

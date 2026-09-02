@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Plus, Search, Pencil, Trash2 } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Camera, GraduationCap, CheckCircle2, RefreshCcw, XCircle } from "lucide-react";
 
 import StudentFormModal from "../../components/student/StudentFormModal";
+import FaceRegistrationModal from "../../components/student/FaceRegistrationModal";
 
 import {
   getAllStudents,
@@ -11,7 +12,6 @@ import {
   permanentDeleteStudent,
   getDeletedStudents,
   restoreStudent,
-  registerFace,
 } from "../../services/studentService";
 
 export default function Students() {
@@ -19,27 +19,24 @@ export default function Students() {
   const [search, setSearch] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState(null);
-  const [registeringId, setRegisteringId] = useState(null);
+  const [faceModalStudent, setFaceModalStudent] = useState(null);
+  const [isFaceModalOpen, setIsFaceModalOpen] = useState(false);
   const [showDeleted, setShowDeleted] = useState(false);
 
   useEffect(() => {
-  fetchStudents();
-}, [showDeleted]);
+    fetchStudents();
+  }, [showDeleted]);
 
   const fetchStudents = async () => {
-
     try {
-
       const data = showDeleted
         ? await getDeletedStudents()
         : await getAllStudents();
 
       setStudents(Array.isArray(data) ? data : []);
-
     } catch (err) {
       console.error(err);
     }
-
   };
 
   const handleSaveStudent = async (student) => {
@@ -49,7 +46,7 @@ export default function Students() {
         alert("Student updated successfully!");
       } else {
         await addStudent(student);
-        alert("Student added successfully!");
+        alert("Student registered successfully!");
       }
 
       fetchStudents();
@@ -62,112 +59,58 @@ export default function Students() {
 
   const handleDeleteStudent = async (id) => {
     if (
-          !window.confirm(
-            `Soft Delete Student?
-
-        The student will be hidden.
-
-        Face images and embeddings will be preserved.
-
-        Continue?`
-          )
-        )
-      return;
-
-    try {
-      await deleteStudent(id);
-      alert("Student deleted successfully!");
-      await fetchStudents();
-    } catch (error) {
-      alert(error.response?.data?.message || "Delete failed");
-    }
-  };
-  const handlePermanentDelete = async (student) => {
-
-      if (
-            !window.confirm(
-              `This will permanently delete
-
-        Student Record
-        Dataset Images
-        Embeddings
-
-        Continue?`
-            )
-          )
-            return;
-
-          try {
-
-            await permanentDeleteStudent(student.id);
-
-            alert("Student Permanently Deleted");
-
-            await fetchStudents();
-
-          } catch (error) {
-
-            alert(error.response?.data || "Permanent Delete Failed");
-
-          }
-
-        };
-
-    const handleRestore = async (student) => {
-
-    if (!window.confirm(`Restore ${student.name}?`))
-      return;
-
-    try {
-
-      await restoreStudent(student.id);
-
-      alert("Student Restored");
-
-      await fetchStudents();
-
-    } catch (error) {
-
-      alert(error.response?.data || "Restore Failed");
-
-    }
-
-};
-
-  const handleRegisterFace = async (student) => {
-
-    if (
       !window.confirm(
-        `Register face for ${student.name}?`
+        `Soft Delete Student?\n\nThe student will be hidden from active lists, but face embeddings and historical records are preserved.\n\nContinue?`
       )
     )
       return;
 
     try {
-
-      setRegisteringId(student.id);
-
-      const message = await registerFace(student.id);
-
-    
+      await deleteStudent(id);
+      alert("Student moved to deleted list.");
       await fetchStudents();
-
-      alert(message);
-
     } catch (error) {
-
-      alert(
-        error.response?.data?.message ||
-        error.response?.data ||
-        "Registration failed"
-      );
-
-    } finally {
-
-      setRegisteringId(null);
-
+      alert(error.response?.data?.message || "Delete failed");
     }
+  };
 
+  const handlePermanentDelete = async (student) => {
+    if (
+      !window.confirm(
+        `Permanently Delete ${student.name}?\n\nThis will permanently remove the student record, dataset photos, and face embeddings.\n\nContinue?`
+      )
+    )
+      return;
+
+    try {
+      await permanentDeleteStudent(student.id);
+      alert("Student permanently deleted.");
+      await fetchStudents();
+    } catch (error) {
+      alert(error.response?.data || "Permanent delete failed");
+    }
+  };
+
+  const handleRestore = async (student) => {
+    if (!window.confirm(`Restore student ${student.name} to active roster?`))
+      return;
+
+    try {
+      await restoreStudent(student.id);
+      alert("Student restored successfully!");
+      await fetchStudents();
+    } catch (error) {
+      alert(error.response?.data || "Restore failed");
+    }
+  };
+
+  const handleOpenFaceRegistration = (student) => {
+    setFaceModalStudent(student);
+    setIsFaceModalOpen(true);
+  };
+
+  const handleFaceRegistrationSuccess = async () => {
+    await fetchStudents();
   };
 
   const filteredStudents = students.filter(
@@ -179,213 +122,227 @@ export default function Students() {
   );
 
   return (
-    <div className="p-8">
-
-      <div className="flex justify-between items-center mb-8">
-
+    <div className="space-y-6 max-w-7xl mx-auto text-left">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800">
-            Students
+          <h1 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
+            <GraduationCap className="w-8 h-8 text-blue-600" />
+            Student Directory & Facial AI
           </h1>
-
-          <p className="text-gray-500 mt-1">
-            Manage Students
+          <p className="text-slate-500 text-sm mt-1 font-medium">
+            Manage enrolled students and multi-angle facial recognition embeddings
           </p>
         </div>
 
-        {!showDeleted && ( 
+        {!showDeleted && (
           <button
-          onClick={() => {
-            setSelectedStudent(null);
-            setIsModalOpen(true);
-          }}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl shadow"
-        >
-          <Plus size={20} />
-          Add Student
-        </button>)}
-
+            onClick={() => {
+              setSelectedStudent(null);
+              setIsModalOpen(true);
+            }}
+            className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-sm px-6 py-3.5 rounded-2xl shadow-lg shadow-blue-500/25 transition duration-200 cursor-pointer"
+          >
+            <Plus size={18} />
+            Add Student
+          </button>
+        )}
       </div>
 
-      <div className="relative w-80 mb-6">
-
-        <Search
-          className="absolute left-3 top-3 text-gray-400"
-          size={18}
-        />
-
-        <input
-          type="text"
-          placeholder="Search student..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full border rounded-xl py-2 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
-
-        
-
-      </div>
-      <div className="flex gap-2 mb-4">
-
+      {/* Filter Tabs & Search Bar */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        {/* Active vs Deleted Filter Tabs */}
+        <div className="flex items-center gap-2 bg-slate-200/70 p-1.5 rounded-2xl border border-slate-300/60">
           <button
             onClick={() => setShowDeleted(false)}
-            className={`px-4 py-2 rounded ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
               !showDeleted
-                ? "bg-blue-600 text-white"
-                : "bg-gray-200"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            Active Students
+            Active Students ({showDeleted ? "..." : students.length})
           </button>
 
           <button
             onClick={() => setShowDeleted(true)}
-            className={`px-4 py-2 rounded ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
               showDeleted
-                ? "bg-blue-600 text-white"
-                : "bg-gray-200"
+                ? "bg-rose-600 text-white shadow-sm"
+                : "text-slate-600 hover:text-rose-600"
             }`}
           >
-            Deleted Students
+            Archived / Deleted ({showDeleted ? students.length : "..."})
           </button>
-
         </div>
 
-      <div className="overflow-hidden rounded-2xl shadow bg-white">
+        {/* Search */}
+        <div className="relative w-full sm:w-80">
+          <Search
+            className="absolute left-3.5 top-3.5 text-slate-400"
+            size={18}
+          />
+          <input
+            type="text"
+            placeholder="Search USN, name, dept, section..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full bg-white border border-slate-200 rounded-2xl py-3 pl-11 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-xs"
+          />
+        </div>
+      </div>
 
-        <table className="w-full">
-
-          <thead className="bg-blue-600 text-white">
-
-            <tr>
-              <th className="text-left px-6 py-4">USN</th>
-              <th className="text-left px-6 py-4">Name</th>
-              <th className="text-left px-6 py-4">Department</th>
-              <th className="text-left px-6 py-4">Semester</th>
-              <th className="text-left px-6 py-4">Section</th>
-              <th className="text-left px-6 py-4">Registered</th>
-              <th className="text-center px-6 py-4">Actions</th>
-            </tr>
-
-          </thead>
-
-          <tbody>
-
-            {filteredStudents.map((student) => (
-
-              <tr
-                key={student.id}
-                className="border-b hover:bg-gray-50"
-              >
-
-                <td className="px-6 py-4">{student.usn}</td>
-
-                <td className="px-6 py-4">{student.name}</td>
-
-                <td className="px-6 py-4">{student.department}</td>
-
-                <td className="px-6 py-4">{student.semester}</td>
-
-                <td className="px-6 py-4">{student.section}</td>
-
-                <td className="px-6 py-4">
-                  {student.registered ? "Yes" : "No"}
-                </td>
-
-                <td className="px-6 py-4">
-
-                  <div className="flex justify-center gap-2">
-
-                        {showDeleted ? (
-                          <>
-                            <button
-                              onClick={() => handleRestore(student)}
-                              className="text-green-600 hover:text-green-800 font-bold"
-                              title="Restore"
-                            >
-                              ♻️
-                            </button>
-
-                            <button
-                              onClick={() => handlePermanentDelete(student)}
-                              className="text-red-700 hover:text-red-900 font-bold"
-                              title="Permanent Delete"
-                            >
-                              ❌
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <button
-                              onClick={() => {
-                                setSelectedStudent(student);
-                                setIsModalOpen(true);
-                              }}
-                              className="text-blue-600 hover:text-blue-800"
-                            >
-                              <Pencil size={18} />
-                            </button>
-
-                            <button
-                              onClick={() => handleRegisterFace(student)}
-                              disabled={
-                                student.registered ||
-                                registeringId === student.id
-                              }
-                              className={`px-3 py-1 rounded text-white text-sm ${
-                                student.registered
-                                  ? "bg-green-600 cursor-not-allowed"
-                                  : registeringId === student.id
-                                  ? "bg-gray-500"
-                                  : "bg-indigo-600 hover:bg-indigo-700"
-                              }`}
-                            >
-                              {student.registered
-                                ? "Registered"
-                                : registeringId === student.id
-                                ? "Registering..."
-                                : "Register Face"}
-                            </button>
-
-                            <button
-                              onClick={() => handleDeleteStudent(student.id)}
-                              className="text-red-600 hover:text-red-800"
-                            >
-                              <Trash2 size={18} />
-                            </button>
-
-                            <button
-                              onClick={() => handlePermanentDelete(student)}
-                              className="text-red-700 hover:text-red-900 font-bold"
-                            >
-                              ❌
-                            </button>
-                          </>
-                        )}
-
-                      </div>
-
-                </td>
-
+      {/* Student Data Table */}
+      <div className="bg-white rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-600 text-xs font-bold uppercase tracking-wider">
+                <th className="px-6 py-4">Student</th>
+                <th className="px-6 py-4">USN</th>
+                <th className="px-6 py-4">Department</th>
+                <th className="px-6 py-4">Sem & Section</th>
+                <th className="px-6 py-4">Facial Enrollment</th>
+                <th className="px-6 py-4 text-center">Actions</th>
               </tr>
+            </thead>
 
-            ))}
-
-            {filteredStudents.length === 0 && (
-              <tr>
-                <td
-                  colSpan="7"
-                  className="text-center py-6 text-gray-500"
+            <tbody className="divide-y divide-slate-100 text-sm">
+              {filteredStudents.map((student) => (
+                <tr
+                  key={student.id}
+                  className="hover:bg-blue-50/40 transition duration-150"
                 >
-                  No students found.
-                </td>
-              </tr>
-            )}
+                  {/* Name & Avatar */}
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-600 text-white font-black text-sm flex items-center justify-center shadow-xs flex-shrink-0">
+                        {student.name?.charAt(0)?.toUpperCase() || "S"}
+                      </div>
+                      <div>
+                        <div className="font-extrabold text-slate-900">
+                          {student.name}
+                        </div>
+                        <div className="text-xs text-slate-400 font-mono">
+                          {student.usn}
+                        </div>
+                      </div>
+                    </div>
+                  </td>
 
-          </tbody>
+                  {/* USN */}
+                  <td className="px-6 py-4 font-mono font-bold text-slate-700">
+                    <span className="bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg text-xs">
+                      {student.usn}
+                    </span>
+                  </td>
 
-        </table>
+                  {/* Department */}
+                  <td className="px-6 py-4">
+                    <span className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 border border-blue-200/60 px-2.5 py-1 rounded-lg text-xs font-bold">
+                      {student.department || "General"}
+                    </span>
+                  </td>
 
+                  {/* Semester & Section */}
+                  <td className="px-6 py-4 font-semibold text-slate-700">
+                    Sem {student.semester || 1} • Section {student.section || "A"}
+                  </td>
+
+                  {/* Facial Enrollment Status */}
+                  <td className="px-6 py-4">
+                    {student.registered ? (
+                      <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1 rounded-xl text-xs font-extrabold">
+                        <CheckCircle2 size={13} className="text-emerald-600" />
+                        Registered
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1 rounded-xl text-xs font-bold">
+                        <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                        Pending Face Scan
+                      </span>
+                    )}
+                  </td>
+
+                  {/* Actions */}
+                  <td className="px-6 py-4 text-center">
+                    <div className="flex items-center justify-center gap-2">
+                      {showDeleted ? (
+                        <>
+                          <button
+                            onClick={() => handleRestore(student)}
+                            className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-xl transition cursor-pointer"
+                            title="Restore Student"
+                          >
+                            <RefreshCcw size={17} />
+                          </button>
+
+                          <button
+                            onClick={() => handlePermanentDelete(student)}
+                            className="p-2 text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer"
+                            title="Permanently Delete Records"
+                          >
+                            <XCircle size={17} />
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            onClick={() => {
+                              setSelectedStudent(student);
+                              setIsModalOpen(true);
+                            }}
+                            className="p-2 text-blue-600 hover:bg-blue-50 rounded-xl transition cursor-pointer"
+                            title="Edit Student Info"
+                          >
+                            <Pencil size={17} />
+                          </button>
+
+                          <button
+                            onClick={() => handleOpenFaceRegistration(student)}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition shadow-xs cursor-pointer ${
+                              student.registered
+                                ? "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200"
+                                : "bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-emerald-600/20"
+                            }`}
+                            title={
+                              student.registered
+                                ? "Update or Re-register Face"
+                                : "Scan 5 Angles with Camera"
+                            }
+                          >
+                            <Camera size={14} />
+                            {student.registered ? "Retake" : "Scan Face"}
+                          </button>
+
+                          <button
+                            onClick={() => handleDeleteStudent(student.id)}
+                            className="p-2 text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer"
+                            title="Soft Delete"
+                          >
+                            <Trash2 size={17} />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+
+              {filteredStudents.length === 0 && (
+                <tr>
+                  <td
+                    colSpan="6"
+                    className="text-center py-16 text-slate-400 font-medium text-sm"
+                  >
+                    <GraduationCap className="w-10 h-10 mx-auto mb-2 opacity-30 text-slate-400" />
+                    No students found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <StudentFormModal
@@ -398,6 +355,15 @@ export default function Students() {
         student={selectedStudent}
       />
 
+      <FaceRegistrationModal
+        isOpen={isFaceModalOpen}
+        onClose={() => {
+          setIsFaceModalOpen(false);
+          setFaceModalStudent(null);
+        }}
+        student={faceModalStudent}
+        onRegistrationSuccess={handleFaceRegistrationSuccess}
+      />
     </div>
   );
 }

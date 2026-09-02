@@ -1,3 +1,4 @@
+
 package com.smartattend.backend.repository;
 
 import com.smartattend.backend.model.Classroom;
@@ -9,9 +10,10 @@ import java.util.Optional;
 public interface ClassroomRepository
         extends MongoRepository<Classroom, String> {
 
-    Optional<Classroom> findByRoomNumber(String roomNumber);
+    Optional<Classroom> findByRoomNumberAndActiveTrue(String roomNumber);
 
     List<Classroom> findByActiveTrue();
 
     Optional<Classroom> findByIdAndActiveTrue(String id);
 }
+

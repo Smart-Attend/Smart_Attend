@@ -25,6 +25,11 @@ export const registerFace = async (id) => {
   return response.data;
 };
 
+export const registerFaceWithImages = async (id, images) => {
+  const response = await api.post(`/students/${id}/register-face-images`, { images });
+  return response.data;
+};
+
 export const permanentDeleteStudent = async (id) => {
   const response = await api.delete(`/students/${id}/permanent`);
   return response.data;
